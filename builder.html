@@ -1460,18 +1460,19 @@
       const fits = () => clip.scrollHeight <= avail + 1;
       body.innerHTML = '';
       for (let i = 0; i < queue.length; i++){
-        const p = d.createElement('p'); p.textContent = queue[i]; body.appendChild(p);
+        const isQ = queue[i].charAt(0) === '\u0001', txt = isQ ? queue[i].slice(1) : queue[i], mk1 = isQ ? '\u0001' : '';
+        const p = d.createElement('p'); p.textContent = txt; if (isQ) p.style.cssText = 'font-style:italic;text-indent:0;text-align:center;margin:.9em 2.4em'; body.appendChild(p);
         if (fits()) continue;
-        const words = queue[i].split(' ');
+        const words = txt.split(' ');
         let lo = 0, hi = words.length - 1;
         while (lo < hi){ const mid = Math.ceil((lo + hi) / 2); p.textContent = words.slice(0, mid).join(' '); if (fits()) lo = mid; else hi = mid - 1; }
         if (lo === 0){
           body.removeChild(p);
-          if (!body.firstChild){ p.textContent = words[0]; body.appendChild(p); return [words.slice(1).join(' ')].filter(Boolean).concat(queue.slice(i + 1)); }
+          if (!body.firstChild){ p.textContent = words[0]; body.appendChild(p); const r1 = words.slice(1).join(' '); return (r1 ? [mk1 + r1] : []).concat(queue.slice(i + 1)); }
           return queue.slice(i);
         }
         p.textContent = words.slice(0, lo).join(' ');
-        return [words.slice(lo).join(' ')].concat(queue.slice(i + 1));
+        return [mk1 + words.slice(lo).join(' ')].concat(queue.slice(i + 1));
       }
       return [];
     }
@@ -1481,10 +1482,10 @@
     async function build(){
       const raw = fX.value.trim();
       if (!raw){ st.textContent = 'Paste your text first.'; return; }
-      const data = parse(raw, {title: fT.value.trim()});
+      const data = parse(raw, {title: ''});
       if (!data.chapters.length){ st.textContent = 'No text found.'; return; }
       const fr = isFr(raw);
-      const bookTitle = data.title || 'My book';
+      const bookTitle = fT.value.trim() || data.title || 'My book';
       const sub = fS.value.trim(), author = fA.value.trim();
       if (project.pages.length && !confirm('This replaces the pages currently in this project. Continue?')) return;
       const nCh = data.chapters.length;
@@ -1528,13 +1529,7 @@
           };
           for (const b of c.blocks){
             if (b.t === 'p') paras.push(b.s);
-            else {
-              await flushText();
-              if (!canAdd(ID.quote)) throw 0;
-              const o3 = await mkFrame(ID.quote), e3 = eds(o3.d);
-              setT(e3[0], b.s); setT(e3[1], b.by ? ' ' + b.by : '');
-              done(o3); out.push(o3.p);
-            }
+            else paras.push('\u0001' + '“' + b.s + '”' + (b.by ? ' — ' + b.by : ''));
           }
           await flushText();
         }
